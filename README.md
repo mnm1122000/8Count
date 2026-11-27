@@ -12,4 +12,15 @@ Everything runs **on your device** — videos are never uploaded. Free, no serve
 
 **Open it:** https://mnm1122000.github.io/8Count/ — on your phone tap *Share → Add to Home Screen* to use it like an app.
 
-Run locally: `node serve.mjs` → http://localhost:5177
+## Paste links (TikTok / Instagram / YouTube)
+
+Websites can't read videos from those apps directly, so 8Count comes with a small **link helper** that runs on your computer:
+
+1. Install [Node.js](https://nodejs.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`winget install yt-dlp`).
+2. Double-click **`Start 8Count.bat`** (or run `node serve.mjs`). Keep the window open.
+3. Paste a link in 8Count → it fetches the clip, analyses it, and deletes the clip right away.
+   Works at http://localhost:5177, on the published site on the same PC, and on your phone at the
+   `http://<your-PC-IP>:5177` address the window shows (same Wi-Fi).
+
+Without the helper, save the clip to your phone (or screen-record it) and drop it in.
+For personal practice only — respect creators and each platform's terms.

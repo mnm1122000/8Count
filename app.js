@@ -565,27 +565,70 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
 document.addEventListener('drop', (e) => { if (!$('start').hidden) handleFile(e.dataTransfer.files[0]); });
 
-// links: TikTok / IG / YouTube don't allow apps to download their videos,
-// so we guide the user to save the clip themselves (keeps the app store-safe).
-$('linkForm').addEventListener('submit', (e) => {
+// ---------------- links ----------------
+// Websites can't read TikTok / IG / YouTube videos directly (those sites block it).
+// If the 8Count link helper is running on your computer (node serve.mjs), it fetches
+// the clip with yt-dlp. Otherwise we show how to save the clip yourself.
+const HELPER = /github\.io$/.test(location.hostname) || location.protocol === 'file:' ? 'http://localhost:5177' : '';
+
+async function helperAvailable() {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 1500);
+    const r = await fetch(`${HELPER}/api/ping`, { signal: ctl.signal });
+    clearTimeout(t);
+    return r.ok && (await r.json()).linkHelper;
+  } catch { return false; }
+}
+
+function siteName(url) {
+  if (/tiktok\.com/i.test(url)) return 'TikTok';
+  if (/instagram\.com/i.test(url)) return 'Instagram';
+  if (/youtu\.?be/i.test(url)) return 'YouTube';
+  if (/facebook\.com|fb\.watch/i.test(url)) return 'Facebook';
+  if (/(twitter|x)\.com/i.test(url)) return 'X';
+  return 'that site';
+}
+
+function showLinkGuide(url, reason) {
+  const site = siteName(url);
+  let steps;
+  if (site === 'TikTok') steps = '<li>Open the video in TikTok → tap <b>Share</b> → <b>Save video</b>.</li>';
+  else if (site === 'Instagram') steps = '<li>Open the Reel → tap the <b>paper-plane</b> icon → <b>Download</b> (if shown). If there is no Download button, use your phone\'s <b>screen recorder</b> with sound on.</li>';
+  else if (site === 'YouTube') steps = '<li>Use your phone\'s <b>screen recorder</b> (sound on) while the Short plays.</li>';
+  else steps = '<li>Save the video to your phone, or screen-record it with sound on.</li>';
+  const help = $('linkHelp');
+  help.innerHTML = `${reason ? `<div class="err">${reason}</div>` : ''}<b>Save the video first:</b><ol>${steps}<li>Come back and tap <b>Drop a video</b> to pick it from your gallery.</li></ol>
+    <div class="fine">💡 Want pasting links to just work? Run the <b>8Count link helper</b> on your computer (double-click <b>Start 8Count.bat</b>) and open 8Count from it.</div>`;
+  help.hidden = false;
+}
+
+$('linkForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const url = $('link').value.trim();
-  const help = $('linkHelp');
-  let site = 'that app', steps;
-  if (/tiktok\.com/i.test(url)) {
-    site = 'TikTok';
-    steps = '<li>Open the video in TikTok → tap <b>Share</b> → <b>Save video</b>.</li>';
-  } else if (/instagram\.com/i.test(url)) {
-    site = 'Instagram';
-    steps = '<li>Open the Reel → tap the <b>paper-plane</b> icon → <b>Download</b> (if shown). If there is no Download button, use your phone\'s <b>screen recorder</b> with sound on.</li>';
-  } else if (/youtu\.?be/i.test(url)) {
-    site = 'YouTube';
-    steps = '<li>Use your phone\'s <b>screen recorder</b> (sound on) while the Short plays.</li>';
-  } else {
-    steps = '<li>Save the video to your phone, or screen-record it with sound on.</li>';
+  $('linkHelp').hidden = true;
+  if (!/^https?:\/\//i.test(url)) { showLinkGuide(url, 'Paste a full link that starts with https://'); return; }
+  actx.resume();
+  const btn = e.submitter || $('linkForm').querySelector('button');
+  btn.disabled = true; btn.textContent = '…';
+  const ok = await helperAvailable();
+  btn.disabled = false; btn.textContent = 'Go';
+  if (!ok) { showLinkGuide(url); return; }
+  show('busy');
+  busy(0.01, `Getting the video from ${siteName(url)}…`);
+  try {
+    const r = await fetch(`${HELPER}/api/link?url=${encodeURIComponent(url)}`);
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.error || `Download failed (${r.status})`);
+    }
+    const title = decodeURIComponent(r.headers.get('X-Title') || 'video');
+    const blob = await r.blob();
+    await handleFile(new File([blob], `${title}.mp4`, { type: blob.type || 'video/mp4' }));
+  } catch (err) {
+    show('start');
+    showLinkGuide(url, `Couldn't get that video: ${err.message}`);
   }
-  help.innerHTML = `<b>One extra step for ${site} links:</b> ${site} doesn't let other apps download its videos, so:<ol>${steps}<li>Come back here and tap <b>Drop a video</b> to pick it from your gallery.</li></ol>`;
-  help.hidden = false;
 });
 
 applyView();

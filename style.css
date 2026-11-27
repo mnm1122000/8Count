@@ -160,3 +160,5 @@ h1 em { color: var(--accent); font-style: normal; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--card2);
   border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; opacity: 0; transition: .25s; z-index: 50; pointer-events: none; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.note .err { color: #ff9b9b; margin-bottom: 6px; font-weight: 600; }
+.note .fine { margin-top: 8px; }
