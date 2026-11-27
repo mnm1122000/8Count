@@ -1,0 +1,6 @@
+# never publish test videos (other people's content)
+*.mp4
+*.mov
+*.mkv
+*.webm
+.claude/
